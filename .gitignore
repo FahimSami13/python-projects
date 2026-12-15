@@ -1,0 +1,15 @@
+# Python caches and virtual environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets: API keys stay on this PC, never on GitHub
+.env
+.env.*
+*.env
+
+# Editor and tool folders
+.claude/
+.vscode/
+.idea/

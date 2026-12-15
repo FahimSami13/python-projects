@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcade</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.24.0/dist/tabler-icons.min.css">
+  <style>
+    :root {
+      --bg:        #f1efe9;
+      --surface:   #ffffff;
+      --surface-2: #f8f7f4;
+      --text:      #1a1a08;
+      --text-2:    #6b6b60;
+      --text-3:    #9c9c90;
+      --border:    rgba(0,0,0,0.09);
+      --border-2:  rgba(0,0,0,0.16);
+      --border-3:  rgba(0,0,0,0.30);
+      --r-md: 8px;
+      --r-lg: 12px;
+      --purple:       #534AB7;
+      --purple-light: #EEEDFE;
+      --purple-mid:   #CECBF6;
+      --purple-dark:  #3C3489;
+      --teal:         #1D9E75;
+      --teal-light:   #E1F5EE;
+      --teal-mid:     #9FE1CB;
+      --teal-dark:    #085041;
+      --coral:        #D85A30;
+      --coral-light:  #FAECE7;
+      --coral-mid:    #F5C4B3;
+      --coral-dark:   #712B13;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #1c1b1a;
+        --surface:   #252422;
+        --surface-2: #2e2c2a;
+        --text:      #ede9e0;
+        --text-2:    #8a8880;
+        --text-3:    #5e5c58;
+        --border:    rgba(255,255,255,0.08);
+        --border-2:  rgba(255,255,255,0.14);
+        --border-3:  rgba(255,255,255,0.26);
+        --purple-light: #26215C;
+        --purple-mid:   #3C3489;
+        --purple-dark:  #CECBF6;
+        --teal-light:   #04342C;
+        --teal-mid:     #085041;
+        --teal-dark:    #9FE1CB;
+        --coral-light:  #4A1B0C;
+        --coral-mid:    #712B13;
+        --coral-dark:   #F5C4B3;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(0.75); opacity: 0; }
+      65%  { transform: scale(1.06); }
+      100% { transform: scale(1);    opacity: 1; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-7px); }
+      40%     { transform: translateX(7px); }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px); }
+    }
+    @keyframes slide-up {
+      from { transform: translateY(14px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    @keyframes bounce-in {
+      0%   { transform: scale(0.6); opacity: 0; }
+      70%  { transform: scale(1.08); }
+      100% { transform: scale(1);    opacity: 1; }
+    }
+    @keyframes dot-pop {
+      0%   { transform: scale(0); }
+      60%  { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Layout */
+    .aw { width: 100%; max-width: 480px; }
+
+    /* Header */
+    .hdr {
+      background: var(--purple);
+      border-radius: var(--r-lg) var(--r-lg) 0 0;
+      padding: 16px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .hdr-logo { font-size: 19px; font-weight: 500; color: #EEEDFE; letter-spacing: 0.04em; }
+    .hdr-sub  { font-size: 11px; color: #AFA9EC; margin-top: 3px; }
+    .hdr-icon { font-size: 30px; color: #7F77DD; }
+
+    /* Shell */
+    .shell {
+      background: var(--surface-2);
+      border: 0.5px solid var(--border);
+      border-radius: 0 0 var(--r-lg) var(--r-lg);
+    }
+    .pad { padding: 1.25rem; }
+
+    /* Screens */
+    .screen { display: none; }
+    .screen.active { display: block; animation: slide-up 0.22s ease; }
+
+    /* Back button */
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 13px; color: var(--text-2); cursor: pointer;
+      margin-bottom: 1rem; background: none; border: none; padding: 0;
+      font-family: inherit;
+    }
+    .back-btn:hover { color: var(--text); }
+
+    /* Page header */
+    .ph { margin-bottom: 14px; }
+    .pt { font-size: 17px; font-weight: 500; color: var(--text); }
+    .ps { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+    /* Lobby game cards */
+    .game-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 1.1rem 1.25rem;
+      cursor: pointer; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 14px;
+      transition: border-color 0.15s, transform 0.12s;
+      text-decoration: none;
+    }
+    .game-card:hover { border-color: var(--border-3); transform: translateY(-2px); }
+    .game-card:active { transform: scale(0.985); }
+
+    .gicon {
+      width: 52px; height: 52px; border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    .g-purple { background: var(--purple-mid); color: var(--purple-dark); }
+    .g-teal   { background: var(--teal-mid);   color: var(--teal-dark); }
+
+    .gc-title { font-size: 15px; font-weight: 500; color: var(--text); }
+    .gc-desc  { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+    .gc-meta  { font-size: 11px; color: var(--text-3); margin-top: 5px; }
+    .arr {
+      margin-left: auto; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--surface-2); border: 0.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--text-2); flex-shrink: 0;
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      display: flex; background: var(--surface);
+      border: 0.5px solid var(--border); border-radius: var(--r-lg);
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .sb-block { flex: 1; padding: 13px 10px; text-align: center; }
+    .sb-block:not(:last-child) { border-right: 0.5px solid var(--border); }
+    .sb-num {
+      font-size: 28px; font-weight: 500; color: var(--text);
+      display: inline-block; transition: transform 0.25s ease;
+    }
+    .sb-num.you { color: var(--purple); }
+    .sb-num.cpu { color: var(--coral); }
+    .sb-lbl { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+    /* Streak bar */
+    .streak-bar {
+      display: flex; align-items: center; gap: 8px; justify-content: center;
+      padding: 7px 14px; margin-bottom: 12px;
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--r-md); font-size: 12px; color: var(--text-2);
+    }
+    .streak-dots { display: flex; gap: 5px; }
+    .sdot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-2); }
+    .sdot.win  { background: var(--teal);  animation: dot-pop 0.25s ease; }
+    .sdot.lose { background: var(--coral); animation: dot-pop 0.25s ease; }
+    .sdot.tie  { background: #BA7517;      animation: dot-pop 0.25s ease; }
+    .streak-lbl { font-size: 12px; color: var(--text-3); min-width: 110px; }
+
+    /* RPS choice buttons */
+    .choices { display: flex; gap: 8px; margin-bottom: 10px; }
+    .cbtn {
+      flex: 1; padding: 16px 6px;
+      border: 0.5px solid var(--border-2); border-radius: var(--r-lg);
+      background: var(--surface); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      font-size: 12px; color: var(--text-2); font-family: inherit;
+      transition: border-color 0.15s, background 0.1s, transform 0.12s;
+    }
+    .cbtn i { font-size: 26px; }
+    .cbtn:hover:not(:disabled) { border-color: var(--border-3); background: var(--surface-2); transform: translateY(-2px); }
+    .cbtn:active:not(:disabled) { transform: scale(0.94); }
+    .cbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cbtn.you-pick { border-color: var(--purple); color: var(--purple-dark); background: var(--purple-light); }
+    .cbtn.cpu-pick { border-color: var(--coral);  color: var(--coral-dark);  background: var(--coral-light); }
+
+    /* Battle reveal */
+    .battle {
+      display: none; align-items: center; justify-content: space-around;
+      padding: 12px 0; margin: 4px 0 8px;
+      border-top: 0.5px solid var(--border);
+      border-bottom: 0.5px solid var(--border);
+    }
+    .battle.show { display: flex; animation: pop 0.3s ease; }
+    .bpick { text-align: center; }
+    .bpick i { font-size: 34px; color: var(--text); }
+    .bpick-lbl { font-size: 11px; color: var(--text-2); margin-top: 5px; }
+    .vs {
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      padding: 4px 10px; border-radius: 20px;
+      border: 0.5px solid var(--border); background: var(--surface-2);
+    }
+
+    /* Result banner */
+    .rbanner {
+      border-radius: var(--r-md); padding: 11px 16px;
+      text-align: center; font-size: 14px; font-weight: 500; display: none;
+    }
+    .rbanner.show { display: block; }
+    .rbanner.win  { background: var(--teal-mid);  color: var(--teal-dark);  animation: pop 0.3s ease; }
+    .rbanner.lose { background: var(--coral-mid); color: var(--coral-dark); animation: shake 0.35s ease; }
+    .rbanner.tie  { background: #D3D1C7; color: #2C2C2A; animation: pop 0.3s ease; }
+
+    .wpct { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 6px; }
+
+    /* Loading spinner (inline in banner) */
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid var(--border-2);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: -3px; margin-right: 6px;
+    }
+
+    /* Number grid */
+    .num-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 0; }
+    .nbtn {
+      padding: 22px 8px; border-radius: var(--r-lg);
+      border: 0.5px solid var(--border-2); background: var(--surface);
+      font-size: 30px; font-weight: 500; cursor: pointer;
+      text-align: center; color: var(--text); font-family: inherit;
+      transition: border-color 0.15s, background 0.1s, transform 0.12s;
+    }
+    .nbtn:hover:not(:disabled) { border-color: var(--border-3); background: var(--surface-2); transform: translateY(-2px); }
+    .nbtn:active:not(:disabled) { transform: scale(0.92); }
+    .nbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nbtn.correct { border-color: var(--teal);  background: var(--teal-mid);  color: var(--teal-dark);  animation: bounce-in 0.35s ease; }
+    .nbtn.wrong   { border-color: var(--coral); background: var(--coral-mid); color: var(--coral-dark); animation: shake 0.35s ease; }
+    .nbtn.reveal  { border-color: var(--teal);  background: var(--teal-light); color: var(--teal-dark); animation: pop 0.3s ease; }
+  </style>
+</head>
+<body>
+  <div class="aw">
+    <div class="hdr">
+      <div>
+        <div class="hdr-logo">Arcade</div>
+        <div class="hdr-sub">Two games, one leaderboard</div>
+      </div>
+      <i class="ti ti-device-gamepad-2 hdr-icon" aria-hidden="true"></i>
+    </div>
+
+    <div class="shell">
+      <div class="pad">
+
+        <!-- Lobby -->
+        <div class="screen active" id="s-lobby">
+          <div class="ph">
+            <div class="pt">Pick a game</div>
+            <div class="ps">Session: <span id="g-total">0</span> games played</div>
+          </div>
+
+          <div class="game-card" onclick="go('s-rps')">
+            <div class="gicon g-teal"><i class="ti ti-hand-stop" aria-hidden="true"></i></div>
+            <div>
+              <div class="gc-title">Rock Paper Scissors</div>
+              <div class="gc-desc">Outsmart the CPU every round</div>
+              <div class="gc-meta" id="rps-meta">No games yet</div>
+            </div>
+            <div class="arr"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+          </div>
+
+          <div class="game-card" onclick="go('s-ng')">
+            <div class="gicon g-purple"><i class="ti ti-number" aria-hidden="true"></i></div>
+            <div>
+              <div class="gc-title">Number guessing</div>
+              <div class="gc-desc">Match the CPU's secret number: 1, 2 or 3</div>
+              <div class="gc-meta" id="ng-meta">No games yet</div>
+            </div>
+            <div class="arr"><i class="ti ti-arrow-right" aria-hidden="true"></i></div>
+          </div>
+        </div>
+
+        <!-- Rock Paper Scissors -->
+        <div class="screen" id="s-rps">
+          <button class="back-btn" onclick="back()">
+            <i class="ti ti-arrow-left" aria-hidden="true"></i> Lobby
+          </button>
+          <div class="ph">
+            <div class="pt">Rock Paper Scissors</div>
+            <div class="ps">Pick your move to challenge the CPU</div>
+          </div>
+
+          <div class="scoreboard">
+            <div class="sb-block"><div class="sb-num you" id="r-u">0</div><div class="sb-lbl">You</div></div>
+            <div class="sb-block"><div class="sb-num" id="r-g">0</div><div class="sb-lbl">Games</div></div>
+            <div class="sb-block"><div class="sb-num cpu" id="r-c">0</div><div class="sb-lbl">CPU</div></div>
+          </div>
+
+          <div class="streak-bar">
+            <i class="ti ti-flame" style="font-size:15px;" aria-hidden="true"></i>
+            <div class="streak-dots" id="r-dots">
+              <div class="sdot"></div><div class="sdot"></div><div class="sdot"></div>
+              <div class="sdot"></div><div class="sdot"></div>
+            </div>
+            <span class="streak-lbl" id="r-slbl">No streak yet</span>
+          </div>
+
+          <div class="choices">
+            <button class="cbtn" id="rb-Rock" onclick="playRPS('Rock', this)">
+              <i class="ti ti-hand-grab" aria-hidden="true"></i>Rock
+            </button>
+            <button class="cbtn" id="rb-Paper" onclick="playRPS('Paper', this)">
+              <i class="ti ti-file-text" aria-hidden="true"></i>Paper
+            </button>
+            <button class="cbtn" id="rb-Scissors" onclick="playRPS('Scissors', this)">
+              <i class="ti ti-cut" aria-hidden="true"></i>Scissors
+            </button>
+          </div>
+
+          <div class="battle" id="r-battle">
+            <div class="bpick">
+              <div id="r-u-icon"></div>
+              <div class="bpick-lbl">You picked</div>
+            </div>
+            <span class="vs">VS</span>
+            <div class="bpick">
+              <div id="r-c-icon"></div>
+              <div class="bpick-lbl">CPU picked</div>
+            </div>
+          </div>
+
+          <div class="rbanner" id="r-banner"></div>
+          <div class="wpct" id="r-pct"></div>
+        </div>
+
+        <!-- Number Guessing -->
+        <div class="screen" id="s-ng">
+          <button class="back-btn" onclick="back()">
+            <i class="ti ti-arrow-left" aria-hidden="true"></i> Lobby
+          </button>
+          <div class="ph">
+            <div class="pt">Number guessing</div>
+            <div class="ps">The CPU picks 1, 2 or 3 — can you match it?</div>
+          </div>
+
+          <div class="scoreboard">
+            <div class="sb-block"><div class="sb-num you" id="n-u">0</div><div class="sb-lbl">You</div></div>
+            <div class="sb-block"><div class="sb-num" id="n-g">0</div><div class="sb-lbl">Games</div></div>
+            <div class="sb-block"><div class="sb-num cpu" id="n-c">0</div><div class="sb-lbl">CPU</div></div>
+          </div>
+
+          <div class="streak-bar">
+            <i class="ti ti-flame" style="font-size:15px;" aria-hidden="true"></i>
+            <div class="streak-dots" id="n-dots">
+              <div class="sdot"></div><div class="sdot"></div><div class="sdot"></div>
+              <div class="sdot"></div><div class="sdot"></div>
+            </div>
+            <span class="streak-lbl" id="n-slbl">No streak yet</span>
+          </div>
+
+          <div class="num-grid">
+            <button class="nbtn" id="nb-1" onclick="playGuess(1, this)">1</button>
+            <button class="nbtn" id="nb-2" onclick="playGuess(2, this)">2</button>
+            <button class="nbtn" id="nb-3" onclick="playGuess(3, this)">3</button>
+          </div>
+
+          <div class="rbanner" id="n-banner"></div>
+          <div class="wpct" id="n-pct"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const R = { u: 0, c: 0, g: 0, str: [] };
+    const N = { u: 0, c: 0, g: 0, str: [] };
+
+    const RPS_ICONS = {
+      Rock:     '<i class="ti ti-hand-grab"  style="font-size:32px"></i>',
+      Paper:    '<i class="ti ti-file-text"  style="font-size:32px"></i>',
+      Scissors: '<i class="ti ti-cut"        style="font-size:32px"></i>',
+    };
+
+    const RPS_WIN_MSGS  = ['You win!', 'Crushed it!', 'Nice move!', 'CPU defeated!'];
+    const RPS_LOSE_MSGS = ['CPU wins this one', 'Machine wins!', 'Try again', 'The CPU got lucky'];
+    const RPS_TIE_MSGS  = ["It's a tie!", "Same move — draw!", "Dead even"];
+    const NG_WIN_MSGS   = ['Nailed it!', "You read the CPU's mind!", 'Lucky guess? Or pure skill?', 'Psychic!'];
+    const NG_LOSE_MSGS  = (cpu) => [`Not quite — CPU had ${cpu}`, `So close! It was ${cpu}`, `CPU had ${cpu}, better luck next!`];
+
+    function go(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function back() {
+      document.getElementById('g-total').textContent = R.g + N.g;
+      if (R.g > 0) document.getElementById('rps-meta').textContent =
+        `${R.g} played · ${((R.u / R.g) * 100).toFixed(0)}% win rate`;
+      if (N.g > 0) document.getElementById('ng-meta').textContent =
+        `${N.g} played · ${((N.u / N.g) * 100).toFixed(0)}% win rate`;
+      go('s-lobby');
+    }
+
+    function pulse(el) {
+      el.style.transition = 'none';
+      el.style.transform = 'scale(1.45)';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transition = 'transform 0.25s ease';
+        el.style.transform = 'scale(1)';
+      }));
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function updateStreak(arr, dotsId, lblId) {
+      const dots = document.getElementById(dotsId).querySelectorAll('.sdot');
+      const last5 = arr.slice(-5);
+      dots.forEach((d, i) => {
+        d.className = 'sdot';
+        if (last5[i]) d.classList.add(last5[i]);
+      });
+      const lbl = document.getElementById(lblId);
+      if (!arr.length) { lbl.textContent = 'No streak yet'; return; }
+      const type = arr[arr.length - 1];
+      let cur = 0;
+      for (let i = arr.length - 1; i >= 0 && arr[i] === type; i--) cur++;
+      lbl.textContent = cur > 1
+        ? `${cur} ${type === 'win' ? 'wins' : 'losses'} in a row`
+        : type === 'win' ? 'Won last round' : type === 'lose' ? 'Lost last round' : 'Tied';
+    }
+
+    function lockButtons(selector) {
+      document.querySelectorAll(selector).forEach(b => b.disabled = true);
+    }
+    function unlockButtons(selector) {
+      document.querySelectorAll(selector).forEach(b => b.disabled = false);
+    }
+
+    async function playRPS(choice, btn) {
+      lockButtons('.cbtn');
+
+      ['Rock', 'Paper', 'Scissors'].forEach(k => {
+        document.getElementById('rb-' + k).className = 'cbtn';
+      });
+      btn.classList.add('you-pick');
+
+      const banner = document.getElementById('r-banner');
+      banner.className = 'rbanner show';
+      banner.innerHTML = '<span class="spinner"></span> CPU is thinking…';
+
+      try {
+        const res  = await fetch('/api/rps', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ choice }),
+        });
+        const data = await res.json();
+        const { cpu, result } = data;
+
+        R.g++;
+        if (result === 'win')  R.u++;
+        if (result === 'lose') R.c++;
+
+        document.getElementById('rb-' + cpu).classList.add('cpu-pick');
+
+        const uEl = document.getElementById('r-u');
+        const cEl = document.getElementById('r-c');
+        uEl.textContent = R.u;
+        cEl.textContent = R.c;
+        document.getElementById('r-g').textContent = R.g;
+        if (result === 'win')  pulse(uEl);
+        if (result === 'lose') pulse(cEl);
+
+        document.getElementById('r-battle').className = 'battle show';
+        document.getElementById('r-u-icon').innerHTML = RPS_ICONS[choice];
+        document.getElementById('r-c-icon').innerHTML = RPS_ICONS[cpu];
+
+        const msgs = { win: RPS_WIN_MSGS, lose: RPS_LOSE_MSGS, tie: RPS_TIE_MSGS };
+        banner.className = 'rbanner show ' + result;
+        banner.textContent = pick(msgs[result]);
+
+        R.str.push(result);
+        updateStreak(R.str, 'r-dots', 'r-slbl');
+        document.getElementById('r-pct').textContent =
+          `Win rate: ${((R.u / R.g) * 100).toFixed(1)}%`;
+      } catch (err) {
+        banner.className = 'rbanner show lose';
+        banner.textContent = 'Connection error — is the server running?';
+      } finally {
+        unlockButtons('.cbtn');
+      }
+    }
+
+    async function playGuess(num, btn) {
+      lockButtons('.nbtn');
+      [1, 2, 3].forEach(n => { document.getElementById('nb-' + n).className = 'nbtn'; });
+
+      const banner = document.getElementById('n-banner');
+      banner.className = 'rbanner show';
+      banner.innerHTML = '<span class="spinner"></span> Revealing…';
+
+      try {
+        const res  = await fetch('/api/guess', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guess: num }),
+        });
+        const data = await res.json();
+        const { cpu, result } = data;
+        const win = result === 'win';
+
+        N.g++;
+        if (win) N.u++; else N.c++;
+
+        btn.className = 'nbtn ' + (win ? 'correct' : 'wrong');
+        if (!win) document.getElementById('nb-' + cpu).className = 'nbtn reveal';
+
+        const uEl = document.getElementById('n-u');
+        const cEl = document.getElementById('n-c');
+        uEl.textContent = N.u;
+        cEl.textContent = N.c;
+        document.getElementById('n-g').textContent = N.g;
+        if (win) pulse(uEl); else pulse(cEl);
+
+        banner.className = 'rbanner show ' + (win ? 'win' : 'lose');
+        banner.textContent = win ? pick(NG_WIN_MSGS) : pick(NG_LOSE_MSGS(cpu));
+
+        N.str.push(win ? 'win' : 'lose');
+        updateStreak(N.str, 'n-dots', 'n-slbl');
+        document.getElementById('n-pct').textContent =
+          `Win rate: ${((N.u / N.g) * 100).toFixed(1)}%`;
+      } catch (err) {
+        banner.className = 'rbanner show lose';
+        banner.textContent = 'Connection error — is the server running?';
+      } finally {
+        unlockButtons('.nbtn');
+      }
+    }
+  </script>
+</body>
+</html>
